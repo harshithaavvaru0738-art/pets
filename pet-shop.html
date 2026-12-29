@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paws Pet Shop</title>
+<style>
+  /* Colours and base */
+  :root { --bg:#f3f8f7; --card:#fff; --ink:#16323a; --teal:#0f766e; --sun:#ffc23d; --line:#cfe0dd; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:"Trebuchet MS",Verdana,sans-serif; background:var(--bg); color:var(--ink); line-height:1.5; }
+  header { background:var(--teal); color:#fff; padding:2rem 1rem; }
+  .wrap { max-width:960px; margin:auto; }
+  main { padding:1.5rem 1rem; }
+  h1 { font-size:2.2rem; }
+  h2 { margin:1.5rem 0 .75rem; }
+  button, input { font:inherit; border-radius:8px; padding:.5rem .9rem; border:2px solid var(--line); }
+  button { cursor:pointer; background:#fff; color:var(--ink); }
+  button.main, button.active { background:var(--sun); border-color:var(--sun); font-weight:bold; }
+  :focus-visible { outline:3px solid var(--ink); }
+  .tools { display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:1rem; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:1rem; }
+  .card { background:var(--card); border:2px solid var(--line); border-radius:16px; padding:1rem; text-align:center; }
+  .emoji { font-size:4rem; }
+  .card button { width:100%; margin-top:.5rem; }
+  .cart { background:var(--card); border:2px solid var(--line); border-radius:16px; padding:1rem; }
+  .row { display:flex; justify-content:space-between; gap:1rem; padding:.4rem 0; border-bottom:1px solid var(--line); }
+  .total { font-size:1.3rem; font-weight:bold; margin:.75rem 0; }
+  form { display:flex; flex-wrap:wrap; gap:.5rem; }
+  #message { margin-top:.75rem; font-weight:bold; color:var(--teal); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>🐾 Paws Pet Shop</h1>
+    <p>Pets, food and toys for your new best friend.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="tools">
+    <input id="search" type="search" placeholder="Search items" aria-label="Search items">
+    <button class="active" data-type="all">All</button>
+    <button data-type="pet">Pets</button>
+    <button data-type="food">Food</button>
+    <button data-type="toy">Toys</button>
+  </div>
+
+  <div class="grid" id="products"></div>
+
+  <h2>Your cart (<span id="count">0</span>)</h2>
+  <div class="cart">
+    <div id="cartItems"></div>
+    <p class="total">Total: ₹<span id="total">0</span></p>
+    <form id="orderForm">
+      <input id="name" placeholder="Your name" aria-label="Your name" required>
+      <input id="phone" type="tel" placeholder="10-digit phone" aria-label="Phone number" pattern="[0-9]{10}" required>
+      <button class="main" type="submit">Place order</button>
+    </form>
+    <p id="message" role="status"></p>
+  </div>
+</main>
+
+<script>
+  // 1. Product data: add your own items here
+  const products = [
+    { id:1, name:"Puppy",        type:"pet",  price:8000, icon:"🐶" },
+    { id:2, name:"Kitten",       type:"pet",  price:5000, icon:"🐱" },
+    { id:3, name:"Rabbit",       type:"pet",  price:1500, icon:"🐰" },
+    { id:4, name:"Goldfish",     type:"pet",  price:100,  icon:"🐠" },
+    { id:5, name:"Dog food 1kg", type:"food", price:350,  icon:"🦴" },
+    { id:6, name:"Cat food 1kg", type:"food", price:400,  icon:"🥫" },
+    { id:7, name:"Ball",         type:"toy",  price:150,  icon:"🎾" },
+    { id:8, name:"Soft mouse",   type:"toy",  price:120,  icon:"🐭" }
+  ];
+
+  const cart = {};          // { productId: quantity }
+  let currentType = "all";
+  const $ = id => document.getElementById(id);
+
+  // 2. Show products (with filter and search)
+  function showProducts() {
+    const text = $("search").value.toLowerCase();
+    const list = products.filter(p =>
+      (currentType === "all" || p.type === currentType) &&
+      p.name.toLowerCase().includes(text));
+
+    $("products").innerHTML = list.map(p => `
+      <div class="card">
+        <div class="emoji">${p.icon}</div>
+        <h3>${p.name}</h3>
+        <p>₹${p.price}</p>
+        <button class="main" onclick="changeQty(${p.id}, 1)">Add to cart</button>
+      </div>`).join("") || "<p>No items found. Try another word.</p>";
+  }
+
+  // 3. Add or remove from cart
+  function changeQty(id, amount) {
+    cart[id] = (cart[id] || 0) + amount;
+    if (cart[id] <= 0) delete cart[id];
+    $("message").textContent = "";
+    showCart();
+  }
+
+  function showCart() {
+    let total = 0, count = 0;
+    const rows = Object.entries(cart).map(([id, qty]) => {
+      const p = products.find(item => item.id === Number(id));
+      total += p.price * qty;
+      count += qty;
+      return `<div class="row">
+        <span>${p.icon} ${p.name}</span>
+        <span>
+          <button aria-label="Remove one ${p.name}" onclick="changeQty(${p.id}, -1)">−</button>
+          ${qty}
+          <button aria-label="Add one ${p.name}" onclick="changeQty(${p.id}, 1)">+</button>
+          ₹${p.price * qty}
+        </span>
+      </div>`;
+    });
+    $("cartItems").innerHTML = rows.join("") || "<p>Your cart is empty.</p>";
+    $("total").textContent = total;
+    $("count").textContent = count;
+  }
+
+  // 4. Filter buttons and search box
+  document.querySelectorAll("[data-type]").forEach(btn => {
+    btn.onclick = () => {
+      document.querySelector(".active").classList.remove("active");
+      btn.classList.add("active");
+      currentType = btn.dataset.type;
+      showProducts();
+    };
+  });
+  $("search").oninput = showProducts;
+
+  // 5. Place order (demo only, nothing is sent to a server)
+  $("orderForm").onsubmit = e => {
+    e.preventDefault();
+    if (!Object.keys(cart).length) {
+      $("message").textContent = "Add an item to your cart first.";
+      return;
+    }
+    const total = $("total").textContent;
+    const name = $("name").value;
+    Object.keys(cart).forEach(id => delete cart[id]);
+    showCart();
+    e.target.reset();
+    $("message").textContent = `Thank you, ${name}! Your order of ₹${total} is placed.`;
+  };
+
+  showProducts();
+  showCart();
+</script>
+</body>
+</html>
